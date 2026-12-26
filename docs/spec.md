@@ -62,6 +62,7 @@
 - `ExceptionType`: `DAY_OFF`, `VACATION`, `SICK_LEAVE`, `CUSTOM_HOURS`, `EXTRA_BREAK`
 - `ExceptionStatus`: `APPROVED`, `PENDING`, `REJECTED`
 - `NotificationType`: `BOOKING_CREATED`, `BOOKING_RESCHEDULED`, `BOOKING_CANCELLED`, `REMINDER_24H`, `REMINDER_1H`, `REVIEW_REQUEST`, `BARBER_NEW_BOOKING`, `BARBER_RESCHEDULED`, `BARBER_CANCELLED`
+- `PaymentStatus` (Этап 8): `UNPAID`, `PENDING`, `PAID`, `FAILED`, `REFUNDED`
 
 ### 3.2. Сущности
 1. **`User`**: `id`, `email` (unique), `passwordHash`, `role`, `name`, `barberId` (unique nullable), `createdAt`.
@@ -73,7 +74,7 @@
 7. **`ScheduleException`**: `id`, `barberId`, `date` (`Date`), `type`, `status`, `startTime`, `endTime`, `breakStart`, `breakEnd`, `reason`, `createdByRole`.
 8. **`Client`**: `id`, `name`, `phone` (unique, нормализован `+998...`), `telegramUserId` (unique nullable), `telegramChatId` (nullable), `telegramUsername`, `createdAt`.
 9. **`BarberClientNote`**: `id`, `barberId`, `clientId`, `note`, `updatedAt`. Уникальность `(barberId, clientId)`.
-10. **`Booking`**: `id`, `publicToken` (unique, для deep link `booking_<token>`), `barberId`, `serviceId`, `clientId`, `startsAt` (`Timestamptz`), `endsAt` (`Timestamptz`), `priceUzs`, `durationMin`, `status`, `source`, `clientComment`, `confirmedByClientAt`, `cancelledAt`, `completedAt`, `createdAt`, `updatedAt`.
+10. **`Booking`**: `id`, `publicToken` (unique, для deep link `booking_<token>`), `barberId`, `serviceId`, `clientId`, `startsAt` (`Timestamptz`), `endsAt` (`Timestamptz`), `priceUzs`, `durationMin`, `status`, `source`, `clientComment`, `confirmedByClientAt`, `cancelledAt`, `completedAt`, `createdAt`, `updatedAt`. На Этапе 8 добавляются поля оплаты Paycom: `paymentStatus`, `paymentProvider`, `paymentAmountUzs`, `telegramPaymentChargeId`, `providerPaymentChargeId`, `paidAt`, `expiresAt`.
 11. **`Review`**: `id`, `bookingId` (unique nullable), `barberId`, `clientId` (nullable), `authorName`, `rating` (`1..5`), `comment`, `adminReply`, `isPublished`, `createdAt`.
 12. **`NotificationLog`**: `id`, `bookingId`, `type`, `channel` (`TELEGRAM`), `sentAt`, `payloadJson`. Уникальность `(bookingId, type)`.
 
@@ -147,6 +148,8 @@ WHERE (status IN ('PENDING', 'CONFIRMED'));
 - `TELEGRAM_BOT_TOKEN` — токен от `@BotFather`
 - `TELEGRAM_BOT_USERNAME` — username бота без `@` (для deep link `https://t.me/<bot>?start=booking_<token>`)
 - `TELEGRAM_WEBHOOK_SECRET` — секрет для проверки заголовка `X-Telegram-Bot-Api-Secret-Token`
+- `TELEGRAM_PAYCOM_PROVIDER_TOKEN` — токен платёжного провайдера Paycom (Payme) из `@BotFather` (Этап 8)
+- `AI_API_KEY` — API-ключ LLM для ИИ-агента записи в Telegram-боте (Этап 7)
 - `NEXT_PUBLIC_APP_URL` — базовый URL приложения
 - `CRON_SECRET` — секретный токен для защиты `/api/cron/notifications`
 - `CLUB_TIMEZONE` — `Asia/Tashkent`
