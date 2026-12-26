@@ -5,16 +5,31 @@ import { BarbersPreviewSection } from "@/components/home/BarbersPreviewSection";
 import { AtmosphereSection } from "@/components/home/AtmosphereSection";
 import { ReviewsSliderSection } from "@/components/home/ReviewsSliderSection";
 import { ContactsCtaSection } from "@/components/home/ContactsCtaSection";
+import {
+  getActiveBarbers,
+  getActiveServices,
+  getPublishedReviews,
+} from "@/lib/catalog";
 
-export default function HomePage() {
+export const revalidate = 60;
+
+export default async function HomePage() {
+  const [services, barbers, reviews] = await Promise.all([
+    getActiveServices(),
+    getActiveBarbers(),
+    getPublishedReviews(),
+  ]);
+
+  const nearestBarber = barbers[3] ?? barbers[0];
+
   return (
     <>
-      <HeroSection />
+      <HeroSection nearestBarber={nearestBarber} />
       <ManifestoSection />
-      <ServicesPreviewSection />
-      <BarbersPreviewSection />
+      <ServicesPreviewSection services={services} />
+      <BarbersPreviewSection barbers={barbers} />
       <AtmosphereSection />
-      <ReviewsSliderSection />
+      <ReviewsSliderSection reviews={reviews} />
       <ContactsCtaSection />
     </>
   );

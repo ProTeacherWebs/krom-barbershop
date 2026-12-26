@@ -1,11 +1,14 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { BookingWizard } from "@/components/booking/BookingWizard";
+import { getActiveBarbers, getActiveServices } from "@/lib/catalog";
+
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Онлайн-запись",
   description:
-    "Пошаговая онлайн-запись в KROM Barbershop: выбор услуги, мастера, даты и свободного слота с мгновенным подтверждением и ссылкой на напоминания в Telegram.",
+    "Пошаговая онлайн-запись в KROM Barbershop: выбор услуги, мастера, даты и свободного слота с мгновенным подтверждением и напоминаниями в Telegram.",
 };
 
 function BookingFallback() {
@@ -16,7 +19,12 @@ function BookingFallback() {
   );
 }
 
-export default function BookingPage() {
+export default async function BookingPage() {
+  const [services, barbers] = await Promise.all([
+    getActiveServices(),
+    getActiveBarbers(),
+  ]);
+
   return (
     <div className="min-h-screen bg-[#09090B] pt-32 pb-24 sm:pt-36 sm:pb-32">
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
@@ -31,7 +39,7 @@ export default function BookingPage() {
         </header>
 
         <Suspense fallback={<BookingFallback />}>
-          <BookingWizard />
+          <BookingWizard services={services} barbers={barbers} />
         </Suspense>
       </div>
     </div>

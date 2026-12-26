@@ -5,7 +5,12 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Calendar, Clock, Star } from "lucide-react";
 import { BarberPortfolioLightbox } from "@/components/barbers/BarberPortfolioLightbox";
 import { MagneticButton } from "@/components/ui/MagneticButton";
-import { BARBERS, REVIEWS, SERVICES } from "@/data/mock-data";
+import {
+  getActiveBarbers,
+  getActiveServices,
+  getBarberBySlug,
+  getPublishedReviews,
+} from "@/lib/catalog";
 import {
   formatDuration,
   formatPrice,
@@ -14,8 +19,11 @@ import {
   getUpcomingDates,
 } from "@/lib/utils";
 
-export function generateStaticParams() {
-  return BARBERS.map((b) => ({ slug: b.slug }));
+export const revalidate = 60;
+
+export async function generateStaticParams() {
+  const barbers = await getActiveBarbers();
+  return barbers.map((b) => ({ slug: b.slug }));
 }
 
 export async function generateMetadata({
@@ -24,7 +32,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const barber = BARBERS.find((b) => b.slug === slug);
+  const barber = await getBarberBySlug(slug);
   if (!barber) {
     return { title: "Мастер не найден" };
   }
@@ -40,16 +48,20 @@ export default async function BarberDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const barber = BARBERS.find((b) => b.slug === slug && b.isActive);
+  const barber = await getBarberBySlug(slug);
 
   if (!barber) {
     notFound();
   }
 
-  const barberServices = SERVICES.filter((s) =>
+  const [allServices, barberReviews] = await Promise.all([
+    getActiveServices(),
+    getPublishedReviews(barber.id),
+  ]);
+
+  const barberServices = allServices.filter((s) =>
     barber.serviceIds.includes(s.id)
   );
-  const barberReviews = REVIEWS.filter((r) => r.barberId === barber.id);
   const upcoming = getUpcomingDates(3);
   const slotGroups = upcoming
     .map((day) => ({
@@ -155,7 +167,7 @@ export default async function BarberDetailPage({
           </div>
         </section>
 
-        {/* Галерея работ со слайдером и lightbox */}
+        {/* Галерея работ со слайдером и полноэкранным просмотром */}
         <section className="space-y-8 border-t border-white/[0.1] pt-16">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>

@@ -6,17 +6,25 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Star } from "lucide-react";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { CLUB_INFO, REVIEWS } from "@/data/mock-data";
+import type { ReviewItem } from "@/types/barbershop";
 
-export function ReviewsSliderSection() {
+interface ReviewsSliderSectionProps {
+  reviews?: ReviewItem[];
+}
+
+export function ReviewsSliderSection({
+  reviews = REVIEWS,
+}: ReviewsSliderSectionProps) {
   const [index, setIndex] = useState(0);
-  const current = REVIEWS[index];
+  const safeReviews = reviews.length > 0 ? reviews : REVIEWS;
+  const current = safeReviews[index % safeReviews.length];
 
   const handlePrev = () => {
-    setIndex((prev) => (prev - 1 + REVIEWS.length) % REVIEWS.length);
+    setIndex((prev) => (prev - 1 + safeReviews.length) % safeReviews.length);
   };
 
   const handleNext = () => {
-    setIndex((prev) => (prev + 1) % REVIEWS.length);
+    setIndex((prev) => (prev + 1) % safeReviews.length);
   };
 
   return (
@@ -94,7 +102,7 @@ export function ReviewsSliderSection() {
               </span>
               <span className="text-white/25 mx-2">/</span>
               <span className="text-[#9A968E]">
-                {String(REVIEWS.length).padStart(2, "0")}
+                {String(safeReviews.length).padStart(2, "0")}
               </span>
             </div>
 
@@ -102,7 +110,7 @@ export function ReviewsSliderSection() {
               <motion.div
                 className="h-full bg-[#C9A96E]"
                 animate={{
-                  width: `${((index + 1) / REVIEWS.length) * 100}%`,
+                  width: `${((index + 1) / safeReviews.length) * 100}%`,
                 }}
                 transition={{ duration: 0.35 }}
               />

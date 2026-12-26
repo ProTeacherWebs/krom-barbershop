@@ -7,13 +7,19 @@ import { ArrowUpRight, Clock } from "lucide-react";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SERVICE_CATEGORIES, SERVICES } from "@/data/mock-data";
 import { cn, formatDuration, formatPrice } from "@/lib/utils";
-import type { ServiceCategory } from "@/types/barbershop";
+import type { ServiceCategory, ServiceItem } from "@/types/barbershop";
 
-export function ServicesPreviewSection() {
+interface ServicesPreviewSectionProps {
+  services?: ServiceItem[];
+}
+
+export function ServicesPreviewSection({
+  services = SERVICES,
+}: ServicesPreviewSectionProps) {
   const [activeCategory, setActiveCategory] =
     useState<ServiceCategory>("haircuts");
 
-  const filtered = SERVICES.filter((s) => s.category === activeCategory);
+  const filtered = services.filter((s) => s.category === activeCategory);
 
   return (
     <section

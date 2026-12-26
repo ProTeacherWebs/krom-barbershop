@@ -9,8 +9,15 @@ import { ArrowUpRight, Clock, Star } from "lucide-react";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { BARBERS } from "@/data/mock-data";
 import { cn, formatYears } from "@/lib/utils";
+import type { BarberProfile } from "@/types/barbershop";
 
-export function BarbersPreviewSection() {
+interface BarbersPreviewSectionProps {
+  barbers?: BarberProfile[];
+}
+
+export function BarbersPreviewSection({
+  barbers = BARBERS,
+}: BarbersPreviewSectionProps) {
   const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -73,7 +80,7 @@ export function BarbersPreviewSection() {
 
         {/* Шахматная асимметричная editorial-сетка в духе Recent.design */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-7 items-start">
-          {BARBERS.map((barber, idx) => (
+          {barbers.map((barber, idx) => (
             <article
               key={barber.id}
               data-barber-card

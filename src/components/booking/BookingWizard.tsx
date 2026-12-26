@@ -32,7 +32,12 @@ import {
   generateMockSlots,
   getUpcomingDates,
 } from "@/lib/utils";
-import type { ServiceCategory } from "@/types/barbershop";
+import type { BarberProfile, ServiceCategory, ServiceItem } from "@/types/barbershop";
+
+interface BookingWizardProps {
+  services?: ServiceItem[];
+  barbers?: BarberProfile[];
+}
 
 const clientSchema = z.object({
   clientName: z
@@ -56,7 +61,10 @@ const STEPS = [
   { num: 5, title: "Готово" },
 ];
 
-export function BookingWizard() {
+export function BookingWizard({
+  services = SERVICES,
+  barbers = BARBERS,
+}: BookingWizardProps) {
   const searchParams = useSearchParams();
   const initialBarberSlug = searchParams.get("barber") || "";
   const initialServiceSlug = searchParams.get("service") || "";
@@ -65,8 +73,8 @@ export function BookingWizard() {
 
   const dates = useMemo(() => getUpcomingDates(14), []);
 
-  const matchedService = SERVICES.find((s) => s.slug === initialServiceSlug);
-  const matchedBarber = BARBERS.find((b) => b.slug === initialBarberSlug);
+  const matchedService = services.find((s) => s.slug === initialServiceSlug);
+  const matchedBarber = barbers.find((b) => b.slug === initialBarberSlug);
 
   const [step, setStep] = useState<number>(() => {
     if (matchedService && matchedBarber && initialTime) return 4;
@@ -94,16 +102,16 @@ export function BookingWizard() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [bookingToken, setBookingToken] = useState<string>("");
 
-  const selectedService = SERVICES.find((s) => s.slug === serviceSlug) || null;
+  const selectedService = services.find((s) => s.slug === serviceSlug) || null;
   const selectedBarber =
     barberSlug === "any"
       ? null
-      : BARBERS.find((b) => b.slug === barberSlug) || null;
+      : barbers.find((b) => b.slug === barberSlug) || null;
 
   const availableBarbers = useMemo(() => {
-    if (!selectedService) return BARBERS;
-    return BARBERS.filter((b) => b.serviceIds.includes(selectedService.id));
-  }, [selectedService]);
+    if (!selectedService) return barbers;
+    return barbers.filter((b) => b.serviceIds.includes(selectedService.id));
+  }, [selectedService, barbers]);
 
   const slots = useMemo(
     () =>
@@ -256,7 +264,7 @@ export function BookingWizard() {
                 </div>
 
                 <div className="grid grid-cols-1 gap-3">
-                  {SERVICES.filter(
+                  {services.filter(
                     (s) =>
                       categoryFilter === "all" || s.category === categoryFilter
                   ).map((srv) => {

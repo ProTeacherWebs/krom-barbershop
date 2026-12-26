@@ -16,10 +16,14 @@ const GRADE_FILTERS: Array<{ id: BarberProfile["gradeLevel"] | "all"; label: str
   { id: "master", label: "Барбер" },
 ];
 
-export function BarbersDirectory() {
+interface BarbersDirectoryProps {
+  barbers?: BarberProfile[];
+}
+
+export function BarbersDirectory({ barbers = BARBERS }: BarbersDirectoryProps) {
   const [grade, setGrade] = useState<BarberProfile["gradeLevel"] | "all">("all");
 
-  const filtered = BARBERS.filter(
+  const filtered = barbers.filter(
     (b) => b.isActive && (grade === "all" || b.gradeLevel === grade)
   );
 

@@ -8,10 +8,14 @@ import { ArrowDown, ArrowUpRight, Clock, Send, Star } from "lucide-react";
 import { HeroShaderCanvas } from "@/components/ui/HeroShaderCanvas";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { BARBERS, CLUB_INFO } from "@/data/mock-data";
+import type { BarberProfile } from "@/types/barbershop";
 
-export function HeroSection() {
+interface HeroSectionProps {
+  nearestBarber?: BarberProfile;
+}
+
+export function HeroSection({ nearestBarber = BARBERS[3] }: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
-  const nearestBarber = BARBERS[3]; // Сегодня, 16:00
 
   useEffect(() => {
     const el = sectionRef.current;

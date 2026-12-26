@@ -6,9 +6,13 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Clock, Search } from "lucide-react";
 import { SERVICE_CATEGORIES, SERVICES } from "@/data/mock-data";
 import { cn, formatDuration, formatPrice } from "@/lib/utils";
-import type { ServiceCategory } from "@/types/barbershop";
+import type { ServiceCategory, ServiceItem } from "@/types/barbershop";
 
-export function ServicesCatalog() {
+interface ServicesCatalogProps {
+  services?: ServiceItem[];
+}
+
+export function ServicesCatalog({ services = SERVICES }: ServicesCatalogProps) {
   const [selectedCategory, setSelectedCategory] = useState<
     ServiceCategory | "all"
   >("all");
@@ -21,7 +25,7 @@ export function ServicesCatalog() {
     )
       .map((cat) => ({
         ...cat,
-        items: SERVICES.filter(
+        items: services.filter(
           (s) =>
             s.category === cat.id &&
             (!q ||
@@ -30,7 +34,7 @@ export function ServicesCatalog() {
         ),
       }))
       .filter((group) => group.items.length > 0);
-  }, [selectedCategory, query]);
+  }, [selectedCategory, query, services]);
 
   const totalCount = visibleCategories.reduce(
     (sum, g) => sum + g.items.length,
@@ -52,10 +56,10 @@ export function ServicesCatalog() {
                 : "border-white/15 text-[#F3EFE6]/75 hover:border-white/35"
             )}
           >
-            Все ({SERVICES.length})
+            Все ({services.length})
           </button>
           {SERVICE_CATEGORIES.map((cat) => {
-            const count = SERVICES.filter((s) => s.category === cat.id).length;
+            const count = services.filter((s) => s.category === cat.id).length;
             const active = selectedCategory === cat.id;
             return (
               <button

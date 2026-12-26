@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { ServicesCatalog } from "@/components/services/ServicesCatalog";
 import { CLUB_INFO } from "@/data/mock-data";
+import { getActiveServices } from "@/lib/catalog";
+
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Услуги и цены",
@@ -8,7 +11,9 @@ export const metadata: Metadata = {
     "Полный каталог услуг KROM Barbershop: мужские стрижки, skin fade, королевское бритьё, комплексы и уход. Онлайн-запись с предвыбором услуги.",
 };
 
-export default function ServicesPage() {
+export default async function ServicesPage() {
+  const services = await getActiveServices();
+
   return (
     <div className="min-h-screen bg-[#09090B] pt-32 pb-24 sm:pt-36 sm:pb-32">
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
@@ -28,7 +33,7 @@ export default function ServicesPage() {
           </div>
         </header>
 
-        <ServicesCatalog />
+        <ServicesCatalog services={services} />
       </div>
     </div>
   );

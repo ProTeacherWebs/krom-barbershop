@@ -25,14 +25,15 @@
 
 ---
 
-## Этап 2. База данных Neon PostgreSQL + Prisma + `btree_gist`
-- [ ] Подробная пошаговая инструкция по созданию проекта и БД в Neon (все клики и поля)
-- [ ] Установить `prisma`, `@prisma/client`, `@neondatabase/serverless`, `bcryptjs`
-- [ ] Описать полную схему `prisma/schema.prisma` (все 12 моделей из `docs/spec.md`)
-- [ ] Создать SQL-миграцию с `CREATE EXTENSION IF NOT EXISTS btree_gist;` и `EXCLUDE USING gist` constraint на таблице `Booking`
-- [ ] Написать `prisma/seed.ts` (4 барбера с портфолио, 12 услуг, регулярные расписания + примеры исключений, отзывы, тестовый `ADMIN` и аккаунты `BARBER`)
-- [ ] Переключить публичные страницы с `mock-data.ts` на реальные запросы к Prisma (с безопасным fallback до подключения `DATABASE_URL`)
-- [ ] Прогнать `lint`, `tsc`, `build`
+## Этап 2. База данных Neon PostgreSQL + Prisma + `btree_gist` (выполнен, ожидает подтверждения)
+- [x] Создать проект и БД в Neon через CLI (`old-snow-06336432`, регион `aws-eu-central-1`, PG 16) и записать `.env`
+- [x] Установить `@prisma/client`, `prisma`, `bcryptjs`, `tsx`, `dotenv`
+- [x] Описать полную схему `prisma/schema.prisma` (все 12 моделей из `docs/spec.md`, цены `priceUzs` в сумах)
+- [x] Создать и применить SQL-миграции (`init` + `CREATE EXTENSION IF NOT EXISTS btree_gist;` и `EXCLUDE USING gist` constraint на таблице `Booking`)
+- [x] Написать `prisma/seed.ts` (4 барбера с портфолио, 12 услуг, 28 записей расписания + 5 примеров исключений, 6 клиентов `+998`, 8 записей, 8 отзывов, `ADMIN` и 4 аккаунта `BARBER`)
+- [x] Проверить расширение `btree_gist`, constraint и реальный отказ PostgreSQL `23P01` на пересекающееся бронирование (`scripts/verify-db.ts`)
+- [x] Переключить публичные страницы с `mock-data.ts` на реальные запросы к Prisma (`src/lib/catalog.ts`, с безопасным fallback)
+- [x] Прогнать `lint`, `tsc`, `build`
 
 ---
 
