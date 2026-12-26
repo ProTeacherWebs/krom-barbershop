@@ -19,7 +19,7 @@ export function ContactsCtaSection() {
               Ждём вас на <em className="text-[#C9A96E] font-light">Тараса Шевченко</em>
             </>
           }
-          description="Запишитесь на сайте за 40 секунд или откройте Telegram Mini App для мгновенных напоминаний и переноса в один тап."
+          description="Запишитесь на сайте за 40 секунд или откройте Telegram для мгновенных напоминаний и переноса в один тап."
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
@@ -67,7 +67,7 @@ export function ContactsCtaSection() {
 
               <div className="space-y-2">
                 <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#C9A96E]">
-                  Единый Telegram-бот
+                  Напоминания в Telegram
                 </div>
                 <p className="text-sm leading-relaxed text-[#9A968E]">
                   Привяжите запись с сайта по ссылке после подтверждения — бот

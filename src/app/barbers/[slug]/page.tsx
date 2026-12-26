@@ -167,7 +167,7 @@ export default async function BarberDetailPage({
               </h2>
             </div>
             <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#9A968E]">
-              Кликните «Увеличить» для просмотра в lightbox
+              Кликните «Увеличить» для полноэкранного просмотра
             </p>
           </div>
 

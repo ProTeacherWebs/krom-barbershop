@@ -560,12 +560,7 @@ export function BookingWizard() {
                     Завершите бронирование
                   </h2>
                   <p className="text-sm text-[#9A968E]">
-                    На этапе 1 форма работает в интерактивном демо-режиме. На
-                    этапе 3 подключим сохранение в Neon PostgreSQL с защитой{" "}
-                    <code className="font-mono text-xs text-[#F3EFE6]/80">
-                      btree_gist
-                    </code>
-                    .
+                    Укажите имя и телефон — мы закрепим выбранное время за вами.
                   </p>
                 </div>
 
@@ -643,7 +638,7 @@ export function BookingWizard() {
               </motion.form>
             ) : null}
 
-            {/* ШАГ 5: Подтверждение + deep link Telegram */}
+            {/* ШАГ 5: Подтверждение */}
             {step === 5 ? (
               <motion.div
                 key="step-5"
@@ -691,10 +686,6 @@ export function BookingWizard() {
                   >
                     Создать ещё запись
                   </button>
-                </div>
-
-                <div className="font-mono text-[11px] text-[#9A968E] break-all border-t border-white/[0.08] pt-5">
-                  Deep link: <span className="text-[#C9A96E]">{tgDeepLink}</span>
                 </div>
               </motion.div>
             ) : null}

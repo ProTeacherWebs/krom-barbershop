@@ -66,9 +66,17 @@ export function Footer() {
 
           <div className="lg:col-span-3 space-y-4">
             <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#9A968E]">
-              Экосистема
+              Онлайн-сервис
             </div>
             <ul className="space-y-2.5 text-sm text-[#F3EFE6]/80">
+              <li>
+                <Link
+                  href="/booking"
+                  className="hover:text-[#C9A96E] transition-colors"
+                >
+                  Записаться онлайн
+                </Link>
+              </li>
               <li>
                 <a
                   href={CLUB_INFO.telegramBotUrl}
@@ -76,15 +84,13 @@ export function Footer() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 hover:text-[#C9A96E] transition-colors"
                 >
-                  <span>Telegram Mini App</span>
+                  <span>Запись в Telegram</span>
                   <ArrowUpRight className="w-3.5 h-3.5 opacity-60" />
                 </a>
               </li>
               <li className="text-[#9A968E] text-xs leading-relaxed pt-1">
-                Кабинеты администратора (
-                <code className="font-mono text-[#F3EFE6]/70">/admin</code>), мастера (
-                <code className="font-mono text-[#F3EFE6]/70">/barber</code>) и Mini App (
-                <code className="font-mono text-[#F3EFE6]/70">/tg</code>) подключаются на этапах 4–6.
+                Напоминания о визите за 24 часа и за 1 час, быстрый перенос или
+                отмена записи без звонков.
               </li>
             </ul>
           </div>

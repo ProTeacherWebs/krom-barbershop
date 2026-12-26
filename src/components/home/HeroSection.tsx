@@ -103,8 +103,8 @@ export function HeroSection() {
               className="max-w-xl text-base sm:text-lg leading-relaxed text-[#F3EFE6]/72 font-light"
             >
               Архитектурные мужские стрижки, королевское бритьё и спокойный ритм
-              на улице Тараса Шевченко в Ташкенте. Единое живое расписание без овербукинга —
-              на сайте и в Telegram Mini App.
+              на улице Тараса Шевченко в Ташкенте. Мгновенная онлайн-запись на
+              сайте и в Telegram — без звонков и ожидания.
             </p>
 
             <div
@@ -123,7 +123,7 @@ export function HeroSection() {
                 size="lg"
               >
                 <Send className="w-3.5 h-3.5 text-[#C9A96E]" strokeWidth={1.6} />
-                <span>Telegram Mini App</span>
+                <span>Запись в Telegram</span>
               </MagneticButton>
             </div>
           </div>
@@ -193,7 +193,7 @@ export function HeroSection() {
             <span className="hidden sm:inline text-[#C9A96E]">·</span>
             <span className="hidden sm:inline">КОРОЛЕВСКОЕ БРИТЬЁ</span>
             <span className="hidden md:inline text-[#C9A96E]">·</span>
-            <span className="hidden md:inline">TELEGRAM MINI APP</span>
+            <span className="hidden md:inline">ОНЛАЙН-ЗАПИСЬ 24/7</span>
           </div>
           <a
             href="#manifesto"

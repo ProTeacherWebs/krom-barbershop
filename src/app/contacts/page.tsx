@@ -72,7 +72,7 @@ export default function ContactsPage() {
               <div className="p-6 space-y-4">
                 <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#C9A96E]">
                   <Send className="w-3.5 h-3.5" />
-                  Telegram-бот и Mini App
+                  Запись в Telegram
                 </div>
                 <p className="text-sm text-[#9A968E] leading-relaxed">
                   Запись через встроенное приложение, просмотр «Моих записей»,
