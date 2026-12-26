@@ -1,14 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUpRight, Clock, Star } from "lucide-react";
 import { BARBERS } from "@/data/mock-data";
 import { cn, formatYears } from "@/lib/utils";
 import type { BarberProfile } from "@/types/barbershop";
 
-const GRADE_FILTERS: Array<{ id: BarberProfile["gradeLevel"] | "all"; label: string }> = [
+const GRADE_FILTERS: Array<{
+  id: BarberProfile["gradeLevel"] | "all";
+  label: string;
+}> = [
   { id: "all", label: "Все мастера" },
   { id: "brand", label: "Бренд-барбер" },
   { id: "top", label: "Топ-барбер" },
@@ -22,10 +27,67 @@ interface BarbersDirectoryProps {
 
 export function BarbersDirectory({ barbers = BARBERS }: BarbersDirectoryProps) {
   const [grade, setGrade] = useState<BarberProfile["gradeLevel"] | "all">("all");
+  const gridRef = useRef<HTMLDivElement>(null);
 
   const filtered = barbers.filter(
     (b) => b.isActive && (grade === "all" || b.gradeLevel === grade)
   );
+
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (reduced) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    const ctx = gsap.context(() => {
+      const cards = gsap.utils.toArray<HTMLElement>("[data-dir-card]");
+      cards.forEach((card, idx) => {
+        gsap.fromTo(
+          card,
+          { y: 48, opacity: 0, scale: 0.97 },
+          {
+            y: 0,
+            opacity: 1,
+            scale: 1,
+            duration: 0.85,
+            delay: (idx % 2) * 0.08,
+            ease: "power3.out",
+            clearProps: "transform",
+            scrollTrigger: {
+              trigger: card,
+              start: "top 88%",
+              once: true,
+            },
+          }
+        );
+
+        const img = card.querySelector<HTMLElement>("[data-dir-parallax]");
+        if (img) {
+          gsap.fromTo(
+            img,
+            { yPercent: -5 },
+            {
+              yPercent: 5,
+              ease: "none",
+              scrollTrigger: {
+                trigger: card,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: true,
+              },
+            }
+          );
+        }
+      });
+    }, grid);
+
+    ScrollTrigger.refresh();
+    return () => ctx.revert();
+  }, [grade, filtered.length]);
 
   return (
     <div className="space-y-12">
@@ -50,27 +112,36 @@ export function BarbersDirectory({ barbers = BARBERS }: BarbersDirectoryProps) {
         })}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10">
+      <div
+        ref={gridRef}
+        className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10"
+      >
         {filtered.map((barber, idx) => (
           <article
             key={barber.id}
-            className="group grid grid-cols-1 sm:grid-cols-12 border border-white/[0.1] bg-[#0F0F12] overflow-hidden transition-colors hover:border-[#C9A96E]/45"
+            data-dir-card
+            className="group grid grid-cols-1 sm:grid-cols-12 border border-white/[0.1] bg-[#0F0F12] overflow-hidden transition-colors hover:border-[#C9A96E]/45 will-change-transform"
           >
             <Link
               href={`/barbers/${barber.slug}`}
               data-cursor="VIEW"
               className="sm:col-span-5 relative aspect-[3/4] sm:aspect-auto sm:min-h-[360px] overflow-hidden bg-[#141418] block"
             >
-              <Image
-                src={barber.photoUrl}
-                alt={`${barber.name} — ${barber.grade}`}
-                fill
-                sizes="(max-width: 768px) 100vw, 280px"
-                className="object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#09090B]/70 via-transparent to-transparent" />
+              <div
+                data-dir-parallax
+                className="relative h-full w-full scale-110 will-change-transform"
+              >
+                <Image
+                  src={barber.photoUrl}
+                  alt={`${barber.name} — ${barber.grade}`}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 280px"
+                  className="object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
+                />
+              </div>
+              <div className="absolute inset-0 bg-gradient-to-t from-[#09090B]/70 via-transparent to-transparent pointer-events-none" />
               <span className="absolute top-3.5 left-3.5 bg-[#09090B]/80 backdrop-blur-md border border-white/15 px-2.5 py-1 font-mono text-[10px] text-[#F3EFE6]">
-                0{idx + 1}
+                {String(idx + 1).padStart(2, "0")}
               </span>
             </Link>
 

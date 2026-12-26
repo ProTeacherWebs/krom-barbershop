@@ -33,6 +33,10 @@ const BARBER_EMAILS: Record<string, string> = {
   "marat-safin": "marat@krombarber.uz",
   "dmitry-orlov": "dmitry@krombarber.uz",
   "timur-gromov": "timur@krombarber.uz",
+  "rustam-alimov": "rustam@krombarber.uz",
+  "sardor-karimov": "sardor@krombarber.uz",
+  "ilkhom-nazarov": "ilkhom@krombarber.uz",
+  "farrukh-rakhimov": "farrukh@krombarber.uz",
 };
 
 function tashkentDate(daysOffset: number, hour: number, minute: number): Date {
