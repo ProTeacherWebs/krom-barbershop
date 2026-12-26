@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-obsidian: #09090b;
+  --color-surface: #111114;
+  --color-elevated: #18181c;
+  --color-ivory: #f3efe6;
+  --color-muted: #9a968e;
+  --color-brass: #c9a96e;
+  --color-brass-soft: #e0c794;
+  --color-line: rgba(243, 239, 230, 0.11);
+  --color-line-strong: rgba(243, 239, 230, 0.24);
+
+  --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-manrope), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #09090b;
+  --surface: #111114;
+  --elevated: #18181c;
+  --fg: #f3efe6;
+  --muted: #9a968e;
+  --accent: #c9a96e;
+  --border: rgba(243, 239, 230, 0.11);
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--fg);
+  scroll-behavior: auto;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Тонкое кинематографичное плёночное зерно */
+.grain-overlay {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+/* Тонкий архитектурный скроллбар */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(201, 169, 110, 0.35);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(201, 169, 110, 0.65);
+}
+
+::selection {
+  background: rgba(201, 169, 110, 0.28);
+  color: #f3efe6;
+}
+
+/* Бегущая строка для lookbook-сепараторов */
+@keyframes krom-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-krom-marquee {
+  animation: krom-marquee 32s linear infinite;
+}
+
+.animate-krom-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Фокус для клавиатурной навигации */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 1px solid #c9a96e;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-krom-marquee {
+    animation: none;
+  }
+}
