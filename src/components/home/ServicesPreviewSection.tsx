@@ -126,7 +126,7 @@ export function ServicesPreviewSection() {
 
                   <div className="md:col-span-3 flex items-center justify-between md:justify-end gap-5">
                     <span className="font-mono text-lg sm:text-xl text-[#F3EFE6] tabular-nums">
-                      {formatPrice(service.priceRub)}
+                      {formatPrice(service.priceUzs)}
                     </span>
                     <span className="inline-flex h-10 w-10 items-center justify-center border border-white/15 text-[#F3EFE6] transition-all duration-300 group-hover:border-[#C9A96E] group-hover:bg-[#C9A96E] group-hover:text-[#09090B]">
                       <ArrowUpRight className="w-4 h-4" />

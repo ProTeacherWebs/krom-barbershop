@@ -15,7 +15,7 @@ export interface ServiceItem {
   category: ServiceCategory;
   description: string;
   durationMin: number;
-  priceRub: number;
+  priceUzs: number;
   isPopular: boolean;
   isActive: boolean;
   sortOrder: number;

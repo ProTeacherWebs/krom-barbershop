@@ -165,7 +165,7 @@ export function ServicesCatalog() {
                       </div>
 
                       <div className="md:col-span-2 font-mono text-lg text-[#F3EFE6] tabular-nums md:text-right">
-                        {formatPrice(service.priceRub)}
+                        {formatPrice(service.priceUzs)}
                       </div>
 
                       <div className="md:col-span-2 flex md:justify-end">

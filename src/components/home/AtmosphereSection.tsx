@@ -98,7 +98,7 @@ export function AtmosphereSection() {
               <span className="text-[#C9A96E]">✦</span>
               <span>TELEGRAM MINI APP</span>
               <span className="text-[#C9A96E]">✦</span>
-              <span>STOLESHNIKOV 14</span>
+              <span>SHEVCHENKO 24</span>
               <span className="text-[#C9A96E]">✦</span>
             </div>
           ))}

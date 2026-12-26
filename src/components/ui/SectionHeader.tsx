@@ -31,7 +31,7 @@ export function SectionHeader({
           <span>{eyebrow}</span>
         </div>
         <span className="hidden sm:inline-block font-mono text-[10px] uppercase tracking-[0.2em] text-white/30">
-          KROM · STOLESHNIKOV
+          KROM · TASHKENT
         </span>
       </div>
 

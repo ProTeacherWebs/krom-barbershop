@@ -7,7 +7,7 @@ import { CLUB_INFO } from "@/data/mock-data";
 export const metadata: Metadata = {
   title: "Контакты",
   description:
-    "Адрес KROM Barbershop в Москве, режим работы, схема прохода от метро, телефон и единый Telegram-бот для записи и напоминаний.",
+    "Адрес KROM Barbershop в Ташкенте, режим работы, схема прохода от метро, телефон и единый Telegram-бот для записи и напоминаний.",
 };
 
 export default function ContactsPage() {
@@ -19,8 +19,8 @@ export default function ContactsPage() {
             КОНТАКТЫ И ЛОКАЦИЯ
           </div>
           <h1 className="font-serif text-5xl sm:text-6xl lg:text-7xl font-normal leading-[0.95] text-[#F3EFE6]">
-            Столешников,{" "}
-            <em className="italic font-light text-[#C9A96E]">14, стр. 2</em>
+            Тараса Шевченко,{" "}
+            <em className="italic font-light text-[#C9A96E]">24</em>
           </h1>
         </header>
 

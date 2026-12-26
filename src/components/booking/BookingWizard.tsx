@@ -42,8 +42,8 @@ const clientSchema = z.object({
   clientPhone: z
     .string()
     .refine(
-      (v) => v.replace(/\D/g, "").length === 11,
-      "Введите корректный номер телефона (+7 ...)"
+      (v) => v.replace(/\D/g, "").length === 12,
+      "Введите корректный номер телефона (+998 ...)"
     ),
   clientComment: z.string().max(400).optional(),
 });
@@ -294,7 +294,7 @@ export function BookingWizard() {
 
                         <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
                           <span className="font-mono text-lg text-[#F3EFE6]">
-                            {formatPrice(srv.priceRub)}
+                            {formatPrice(srv.priceUzs)}
                           </span>
                           <span className="font-mono text-[11px] text-[#9A968E]">
                             {formatDuration(srv.durationMin)}
@@ -598,7 +598,7 @@ export function BookingWizard() {
                       onChange={(e) =>
                         setClientPhone(formatPhoneInput(e.target.value))
                       }
-                      placeholder="+7 (999) 123-45-67"
+                      placeholder="+998 (90) 123-45-67"
                       className="w-full bg-[#16161B] border border-white/15 px-4 py-3.5 font-mono text-sm text-[#F3EFE6] placeholder:text-white/25 focus:border-[#C9A96E] outline-none"
                     />
                     {errors.clientPhone ? (
@@ -778,7 +778,7 @@ export function BookingWizard() {
               К оплате в клубе
             </span>
             <span className="font-serif text-3xl text-[#C9A96E]">
-              {selectedService ? formatPrice(selectedService.priceRub) : "—"}
+              {selectedService ? formatPrice(selectedService.priceUzs) : "—"}
             </span>
           </div>
 

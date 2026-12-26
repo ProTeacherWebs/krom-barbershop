@@ -6,8 +6,8 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatPrice(priceRub: number): string {
-  return `${new Intl.NumberFormat("ru-RU").format(priceRub)} ₽`;
+export function formatPrice(priceUzs: number): string {
+  return `${new Intl.NumberFormat("ru-RU").format(priceUzs)} сум`;
 }
 
 export function formatDuration(minutes: number): string {
@@ -31,22 +31,19 @@ export function formatPhoneInput(raw: string): string {
   const digits = raw.replace(/\D/g, "");
   if (!digits) return "";
   let normalized = digits;
-  if (normalized.startsWith("8")) {
-    normalized = "7" + normalized.slice(1);
+  if (!normalized.startsWith("998")) {
+    normalized = "998" + normalized;
   }
-  if (!normalized.startsWith("7")) {
-    normalized = "7" + normalized;
-  }
-  normalized = normalized.slice(0, 11);
+  normalized = normalized.slice(0, 12);
 
-  const p1 = normalized.slice(1, 4);
-  const p2 = normalized.slice(4, 7);
-  const p3 = normalized.slice(7, 9);
-  const p4 = normalized.slice(9, 11);
+  const p1 = normalized.slice(3, 5);
+  const p2 = normalized.slice(5, 8);
+  const p3 = normalized.slice(8, 10);
+  const p4 = normalized.slice(10, 12);
 
-  let out = "+7";
+  let out = "+998";
   if (p1) out += ` (${p1}`;
-  if (p1.length === 3) out += ")";
+  if (p1.length === 2) out += ")";
   if (p2) out += ` ${p2}`;
   if (p3) out += `-${p3}`;
   if (p4) out += `-${p4}`;
@@ -151,7 +148,7 @@ export function generateMockSlots(
       mins < 12 * 60 ? "morning" : mins < 17 * 60 ? "day" : "evening";
 
     slots.push({
-      iso: `${dateIso}T${time}:00+03:00`,
+      iso: `${dateIso}T${time}:00+05:00`,
       time,
       period,
       available,

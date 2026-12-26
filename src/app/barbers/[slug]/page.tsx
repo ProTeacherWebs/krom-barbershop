@@ -246,7 +246,7 @@ export default async function BarberDetailPage({
                   {formatDuration(srv.durationMin)}
                 </div>
                 <div className="md:col-span-2 font-mono text-lg text-[#F3EFE6] md:text-right">
-                  {formatPrice(srv.priceRub)}
+                  {formatPrice(srv.priceUzs)}
                 </div>
                 <div className="md:col-span-2 flex md:justify-end">
                   <Link

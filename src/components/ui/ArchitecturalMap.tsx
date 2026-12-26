@@ -9,11 +9,11 @@ export function ArchitecturalMap({ className }: ArchitecturalMapProps) {
     <div
       className={`relative overflow-hidden border border-white/[0.1] bg-[#0D0D10] ${className ?? "h-[380px] sm:h-[440px]"}`}
     >
-      {/* Тёмная архитектурная векторная схема Столешникова переулка */}
+      {/* Тёмная архитектурная векторная схема ул. Тараса Шевченко (Ташкент) */}
       <svg
         viewBox="0 0 800 500"
         className="h-full w-full object-cover"
-        aria-label="Схема расположения KROM Barbershop в Столешниковом переулке"
+        aria-label="Схема расположения KROM Barbershop на улице Тараса Шевченко в Ташкенте"
         role="img"
       >
         <defs>
@@ -60,7 +60,7 @@ export function ArchitecturalMap({ className }: ArchitecturalMapProps) {
           <line x1="485" y1="0" x2="485" y2="500" />
         </g>
 
-        {/* Выделенный Столешников переулок */}
+        {/* Выделенная улица Тараса Шевченко */}
         <line
           x1="0"
           y1="180"
@@ -78,25 +78,25 @@ export function ArchitecturalMap({ className }: ArchitecturalMapProps) {
           letterSpacing="2"
         >
           <text x="58" y="170">
-            СТОЛЕШНИКОВ ПЕРЕУЛОК
+            УЛ. ТАРАСА ШЕВЧЕНКО
           </text>
           <text x="58" y="332">
-            КУЗНЕЦКИЙ МОСТ
+            УЛ. ФИДОКОР
           </text>
           <text x="236" y="455" transform="rotate(-90 236 455)">
-            УЛ. ПЕТРОВКА
+            ПР. ШАХРИСАБЗ
           </text>
           <text x="498" y="455" transform="rotate(-90 498 455)">
-            Б. ДМИТРОВКА
+            УЛ. АФРАСИАБ
           </text>
         </g>
 
         {/* Метки метро */}
         <g fontFamily="monospace" fontSize="10" fill="rgba(243,239,230,0.55)">
           <circle cx="140" cy="342" r="5" fill="#09090B" stroke="#C9A96E" strokeWidth="1.5" />
-          <text x="152" y="358">M · Театральная (5 мин)</text>
+          <text x="152" y="358">M · Минг Урик (5 мин)</text>
           <circle cx="620" cy="342" r="5" fill="#09090B" stroke="#C9A96E" strokeWidth="1.5" />
-          <text x="540" y="358">M · Кузнецкий Мост</text>
+          <text x="540" y="358">M · Ойбек</text>
         </g>
 
         {/* Свечение и маркер KROM */}
@@ -140,7 +140,7 @@ export function ArchitecturalMap({ className }: ArchitecturalMapProps) {
             fontSize="9"
             letterSpacing="1"
           >
-            ДОМ 14, СТР. 2
+            ДОМ 24
           </text>
         </g>
       </svg>
@@ -150,11 +150,11 @@ export function ArchitecturalMap({ className }: ArchitecturalMapProps) {
         <div className="flex items-center gap-2.5 text-xs text-[#F3EFE6]">
           <MapPin className="w-3.5 h-3.5 text-[#C9A96E]" strokeWidth={1.7} />
           <span className="font-mono tracking-[0.06em]">
-            55.762381, 37.614902 · Вход во двор
+            41.300742, 69.277514 · Вход со двора
           </span>
         </div>
         <a
-          href="https://yandex.ru/maps/?text=Москва,+Столешников+переулок,+14+стр+2"
+          href="https://yandex.uz/maps/?text=Ташкент,+улица+Тараса+Шевченко,+24"
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#C9A96E] hover:text-[#E0C794] transition-colors"

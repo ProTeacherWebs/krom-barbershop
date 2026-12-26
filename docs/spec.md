@@ -67,13 +67,13 @@
 1. **`User`**: `id`, `email` (unique), `passwordHash`, `role`, `name`, `barberId` (unique nullable), `createdAt`.
 2. **`Barber`**: `id`, `slug` (unique), `name`, `grade`, `experienceYears`, `bio`, `approachQuote`, `specialties[]`, `photoUrl`, `telegramChatId` (nullable), `sortOrder`, `isActive`, `ratingAvg`, `reviewsCount`.
 3. **`BarberPortfolioImage`**: `id`, `barberId`, `imageUrl`, `caption`, `category`, `sortOrder`.
-4. **`Service`**: `id`, `slug` (unique), `name`, `category`, `description`, `durationMin`, `priceRub`, `isPopular`, `isActive`, `sortOrder`.
-5. **`BarberService`**: составной PK `(barberId, serviceId)` + опциональные `customPriceRub`, `customDurationMin`.
+4. **`Service`**: `id`, `slug` (unique), `name`, `category`, `description`, `durationMin`, `priceUzs`, `isPopular`, `isActive`, `sortOrder`.
+5. **`BarberService`**: составной PK `(barberId, serviceId)` + опциональные `customPriceUzs`, `customDurationMin`.
 6. **`WorkingHours`**: `id`, `barberId`, `dayOfWeek` (`0..6`), `isWorking`, `startTime` (`"10:00"`), `endTime` (`"22:00"`), `breakStart`, `breakEnd`. Уникальность `(barberId, dayOfWeek)`.
 7. **`ScheduleException`**: `id`, `barberId`, `date` (`Date`), `type`, `status`, `startTime`, `endTime`, `breakStart`, `breakEnd`, `reason`, `createdByRole`.
-8. **`Client`**: `id`, `name`, `phone` (unique, нормализован `+7...`), `telegramUserId` (unique nullable), `telegramChatId` (nullable), `telegramUsername`, `createdAt`.
+8. **`Client`**: `id`, `name`, `phone` (unique, нормализован `+998...`), `telegramUserId` (unique nullable), `telegramChatId` (nullable), `telegramUsername`, `createdAt`.
 9. **`BarberClientNote`**: `id`, `barberId`, `clientId`, `note`, `updatedAt`. Уникальность `(barberId, clientId)`.
-10. **`Booking`**: `id`, `publicToken` (unique, для deep link `booking_<token>`), `barberId`, `serviceId`, `clientId`, `startsAt` (`Timestamptz`), `endsAt` (`Timestamptz`), `priceRub`, `durationMin`, `status`, `source`, `clientComment`, `confirmedByClientAt`, `cancelledAt`, `completedAt`, `createdAt`, `updatedAt`.
+10. **`Booking`**: `id`, `publicToken` (unique, для deep link `booking_<token>`), `barberId`, `serviceId`, `clientId`, `startsAt` (`Timestamptz`), `endsAt` (`Timestamptz`), `priceUzs`, `durationMin`, `status`, `source`, `clientComment`, `confirmedByClientAt`, `cancelledAt`, `completedAt`, `createdAt`, `updatedAt`.
 11. **`Review`**: `id`, `bookingId` (unique nullable), `barberId`, `clientId` (nullable), `authorName`, `rating` (`1..5`), `comment`, `adminReply`, `isPublished`, `createdAt`.
 12. **`NotificationLog`**: `id`, `bookingId`, `type`, `channel` (`TELEGRAM`), `sentAt`, `payloadJson`. Уникальность `(bookingId, type)`.
 
@@ -95,7 +95,7 @@ WHERE (status IN ('PENDING', 'CONFIRMED'));
 
 ## 4. Алгоритм генерации слотов (`src/lib/slots.ts`, Этап 3)
 
-Вход: `barberId`, `date` (в часовом поясе клуба `Europe/Moscow`), `durationMin`, `stepMin = 30`.
+Вход: `barberId`, `date` (в часовом поясе клуба `Asia/Tashkent`), `durationMin`, `stepMin = 30`.
 1. Загрузить регулярный `WorkingHours` для дня недели `date`.
 2. Загрузить одобренные `ScheduleException` на дату `date`:
    - Если есть `DAY_OFF`, `VACATION`, `SICK_LEAVE` → вернуть `[]`.
@@ -149,4 +149,4 @@ WHERE (status IN ('PENDING', 'CONFIRMED'));
 - `TELEGRAM_WEBHOOK_SECRET` — секрет для проверки заголовка `X-Telegram-Bot-Api-Secret-Token`
 - `NEXT_PUBLIC_APP_URL` — базовый URL приложения
 - `CRON_SECRET` — секретный токен для защиты `/api/cron/notifications`
-- `CLUB_TIMEZONE` — `Europe/Moscow`
+- `CLUB_TIMEZONE` — `Asia/Tashkent`

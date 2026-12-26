@@ -64,7 +64,7 @@ export function Navbar() {
               KROM
             </span>
             <span className="hidden sm:inline-block font-mono text-[10px] uppercase tracking-[0.22em] text-[#9A968E] group-hover:text-[#C9A96E] transition-colors">
-              MOSCOW
+              TASHKENT
             </span>
           </Link>
 

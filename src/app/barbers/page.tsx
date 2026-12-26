@@ -4,7 +4,7 @@ import { BarbersDirectory } from "@/components/barbers/BarbersDirectory";
 export const metadata: Metadata = {
   title: "Мастера",
   description:
-    "Команда барберов KROM Barbershop в Москве. Фото, грейд, стаж, рейтинг, ближайшие свободные слоты и портфолио работ.",
+    "Команда барберов KROM Barbershop в Ташкенте. Фото, грейд, стаж, рейтинг, ближайшие свободные слоты и портфолио работ.",
 };
 
 export default function BarbersPage() {

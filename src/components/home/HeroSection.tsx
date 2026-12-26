@@ -103,7 +103,7 @@ export function HeroSection() {
               className="max-w-xl text-base sm:text-lg leading-relaxed text-[#F3EFE6]/72 font-light"
             >
               Архитектурные мужские стрижки, королевское бритьё и спокойный ритм
-              в Столешниковом переулке. Единое живое расписание без овербукинга —
+              на улице Тараса Шевченко в Ташкенте. Единое живое расписание без овербукинга —
               на сайте и в Telegram Mini App.
             </p>
 

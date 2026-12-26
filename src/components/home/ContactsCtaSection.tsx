@@ -16,7 +16,7 @@ export function ContactsCtaSection() {
           eyebrow="Визит и контакты"
           title={
             <>
-              Ждём вас в <em className="text-[#C9A96E] font-light">Столешниковом</em>
+              Ждём вас на <em className="text-[#C9A96E] font-light">Тараса Шевченко</em>
             </>
           }
           description="Запишитесь на сайте за 40 секунд или откройте Telegram Mini App для мгновенных напоминаний и переноса в один тап."

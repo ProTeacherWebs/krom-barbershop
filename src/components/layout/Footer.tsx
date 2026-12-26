@@ -12,7 +12,7 @@ export function Footer() {
               KROM BARBERSHOP · EST. 2019
             </div>
             <p className="text-sm leading-relaxed text-[#9A968E] max-w-sm">
-              Мужской клуб стрижки и бритья в Столешниковом переулке. Архитектурная
+              Мужской клуб стрижки и бритья на улице Тараса Шевченко в Ташкенте. Архитектурная
               точность, тишина и единая цифровая запись без ожидания.
             </p>
             <a
@@ -111,7 +111,7 @@ export function Footer() {
 
         <div className="py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-[#9A968E]">
           <span>© 2026 KROM BARBERSHOP. ВСЕ ПРАВА ЗАЩИЩЕНЫ.</span>
-          <span>PRECISION GROOMING · MOSCOW</span>
+          <span>PRECISION GROOMING · TASHKENT</span>
         </div>
       </div>
 
