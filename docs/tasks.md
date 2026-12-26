@@ -37,13 +37,13 @@
 
 ---
 
-## Этап 3. Движок расчёта слотов и единый Booking API
-- [ ] Реализовать `src/lib/slots.ts` (учёт регулярного графика, обеда, `DAY_OFF`, `VACATION`, `SICK_LEAVE`, `CUSTOM_HOURS`, `EXTRA_BREAK`, активных записей и длительности услуги)
-- [ ] Реализовать `src/lib/booking-service.ts` (единый транзакционный метод для сайта, Mini App и админки с перехватом ошибки PostgreSQL `23P01` → `409 Conflict`)
-- [ ] Реализовать API: `GET /api/slots`, `POST /api/bookings`, `GET/PATCH /api/bookings/[id]`
-- [ ] Подключить `/booking` и блок ближайших слотов на `/barbers/[slug]` к реальному API (с обработкой 409 и автоматическим обновлением слотов)
-- [ ] Написать и прогнать Vitest-тесты движка слотов и конкурентного бронирования одного слота (проверка, что проходит ровно 1 запись, остальные получают 409)
-- [ ] Прогнать `lint`, `tsc`, `build`
+## Этап 3. Движок расчёта слотов и единый Booking API (выполнен, ожидает подтверждения)
+- [x] Реализовать `src/lib/slots.ts` (учёт регулярного графика, обеда, `DAY_OFF`, `VACATION`, `SICK_LEAVE`, `CUSTOM_HOURS`, `EXTRA_BREAK`, активных записей и длительности услуги, таймзона `Asia/Tashkent`)
+- [x] Реализовать `src/lib/booking-service.ts` (единый транзакционный метод для сайта, Mini App и админки с перехватом ошибки PostgreSQL `23P01` → `409 Conflict`)
+- [x] Реализовать API: `GET /api/slots`, `POST /api/bookings`, `GET/PATCH /api/bookings/[id]`
+- [x] Подключить `/booking` и блок ближайших слотов на `/barbers/[slug]` к реальному API (с обработкой 409 и автоматическим обновлением слотов)
+- [x] Написать и прогнать Vitest-тесты движка слотов и конкурентного бронирования одного слота (`tests/slots.test.ts`, `tests/booking-concurrency.test.ts`: 8/8 passed)
+- [x] Прогнать `lint`, `tsc`, `build`
 
 ---
 

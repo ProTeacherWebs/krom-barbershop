@@ -11,11 +11,11 @@ import {
   getBarberBySlug,
   getPublishedReviews,
 } from "@/lib/catalog";
+import { getAvailableSlotsForBarber } from "@/lib/slots";
 import {
   formatDuration,
   formatPrice,
   formatYears,
-  generateMockSlots,
   getUpcomingDates,
 } from "@/lib/utils";
 
@@ -62,15 +62,21 @@ export default async function BarberDetailPage({
   const barberServices = allServices.filter((s) =>
     barber.serviceIds.includes(s.id)
   );
-  const upcoming = getUpcomingDates(3);
-  const slotGroups = upcoming
-    .map((day) => ({
-      ...day,
-      slots: generateMockSlots(barber, day.iso, 60)
-        .filter((s) => s.available)
-        .slice(0, 6),
-    }))
-    .filter((g) => g.slots.length > 0);
+  const upcoming = getUpcomingDates(7);
+  const loadedDays = await Promise.all(
+    upcoming.map(async (day) => {
+      const res = await getAvailableSlotsForBarber({
+        barberId: barber.id,
+        durationMin: 60,
+        dateIso: day.iso,
+      }).catch(() => ({ isDayOff: true, slots: [] }));
+      return {
+        ...day,
+        slots: res.slots.filter((s) => s.available).slice(0, 6),
+      };
+    })
+  );
+  const slotGroups = loadedDays.filter((g) => g.slots.length > 0).slice(0, 3);
 
   return (
     <div className="min-h-screen bg-[#09090B] pt-28 pb-24 sm:pt-32 sm:pb-32">

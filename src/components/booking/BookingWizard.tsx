@@ -1,17 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { z } from "zod";
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Calendar,
   Check,
   Clock,
+  Loader2,
   Scissors,
   Send,
   Star,
@@ -28,22 +30,17 @@ import {
   formatDuration,
   formatPhoneInput,
   formatPrice,
-  generateBookingToken,
-  generateMockSlots,
   getUpcomingDates,
 } from "@/lib/utils";
-import type { BarberProfile, ServiceCategory, ServiceItem } from "@/types/barbershop";
-
-interface BookingWizardProps {
-  services?: ServiceItem[];
-  barbers?: BarberProfile[];
-}
+import type {
+  BarberProfile,
+  ServiceCategory,
+  ServiceItem,
+  TimeSlot,
+} from "@/types/barbershop";
 
 const clientSchema = z.object({
-  clientName: z
-    .string()
-    .trim()
-    .min(2, "Укажите имя (минимум 2 символа)"),
+  clientName: z.string().trim().min(2, "Укажите имя (минимум 2 символа)"),
   clientPhone: z
     .string()
     .refine(
@@ -60,6 +57,19 @@ const STEPS = [
   { num: 4, title: "Контакты" },
   { num: 5, title: "Готово" },
 ];
+
+interface BookingWizardProps {
+  services?: ServiceItem[];
+  barbers?: BarberProfile[];
+}
+
+interface ConfirmedBookingState {
+  publicToken: string;
+  barberName: string;
+  serviceName: string;
+  priceUzs: number;
+  telegramDeepLink: string;
+}
 
 export function BookingWizard({
   services = SERVICES,
@@ -100,7 +110,17 @@ export function BookingWizard({
   const [clientPhone, setClientPhone] = useState("");
   const [clientComment, setClientComment] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [bookingToken, setBookingToken] = useState<string>("");
+
+  // Живые слоты из сервера
+  const [slots, setSlots] = useState<TimeSlot[]>([]);
+  const [isDayOff, setIsDayOff] = useState(false);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
+
+  // Отправка брони
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState<ConfirmedBookingState | null>(null);
 
   const selectedService = services.find((s) => s.slug === serviceSlug) || null;
   const selectedBarber =
@@ -113,15 +133,41 @@ export function BookingWizard({
     return barbers.filter((b) => b.serviceIds.includes(selectedService.id));
   }, [selectedService, barbers]);
 
-  const slots = useMemo(
-    () =>
-      generateMockSlots(
-        selectedBarber,
-        dateIso,
-        selectedService?.durationMin || 60
-      ),
-    [selectedBarber, dateIso, selectedService]
-  );
+  const fetchSlots = useCallback(async () => {
+    if (!serviceSlug || !dateIso) return;
+    setSlotsLoading(true);
+    setSlotsError(null);
+    try {
+      const params = new URLSearchParams({
+        date: dateIso,
+        serviceSlug,
+        barberSlug: barberSlug || "any",
+      });
+      const res = await fetch(`/api/slots?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSlots([]);
+        setIsDayOff(false);
+        setSlotsError(data.error || "Не удалось загрузить расписание.");
+        return;
+      }
+      setSlots(Array.isArray(data.slots) ? data.slots : []);
+      setIsDayOff(Boolean(data.isDayOff));
+    } catch {
+      setSlots([]);
+      setSlotsError("Ошибка связи с сервером. Попробуйте ещё раз.");
+    } finally {
+      setSlotsLoading(false);
+    }
+  }, [dateIso, serviceSlug, barberSlug]);
+
+  useEffect(() => {
+    if (step === 3 && serviceSlug) {
+      fetchSlots();
+    }
+  }, [step, serviceSlug, barberSlug, dateIso, fetchSlots]);
 
   const slotGroups = useMemo(
     () => ({
@@ -134,8 +180,10 @@ export function BookingWizard({
 
   const selectedDateMeta = dates.find((d) => d.iso === dateIso) || dates[0];
 
-  const handleConfirm = (e: React.FormEvent) => {
+  const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError(null);
+
     const parsed = clientSchema.safeParse({
       clientName,
       clientPhone,
@@ -150,10 +198,61 @@ export function BookingWizard({
       setErrors(nextErrors);
       return;
     }
+
     setErrors({});
-    setBookingToken(generateBookingToken());
-    setStep(5);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setSubmitting(true);
+
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          serviceSlug,
+          barberSlug: barberSlug || "any",
+          date: dateIso,
+          time: timeSlot,
+          clientName: parsed.data.clientName,
+          clientPhone: parsed.data.clientPhone,
+          clientComment: parsed.data.clientComment || undefined,
+          source: "WEB",
+        }),
+      });
+      const data = await res.json();
+
+      if (res.status === 409) {
+        if (Array.isArray(data.slots)) {
+          setSlots(data.slots);
+        }
+        setTimeSlot("");
+        setSubmitError(
+          data.error ||
+            "Выбранное время только что заняли. Пожалуйста, выберите другой слот."
+        );
+        setStep(3);
+        return;
+      }
+
+      if (!res.ok) {
+        setSubmitError(
+          data.error || "Не удалось оформить запись. Попробуйте ещё раз."
+        );
+        return;
+      }
+
+      setConfirmed({
+        publicToken: data.booking.publicToken,
+        barberName: data.booking.barber.name,
+        serviceName: data.booking.service.name,
+        priceUzs: data.booking.priceUzs,
+        telegramDeepLink: data.telegramDeepLink,
+      });
+      setStep(5);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch {
+      setSubmitError("Не удалось связаться с сервером. Попробуйте ещё раз.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleReset = () => {
@@ -164,11 +263,11 @@ export function BookingWizard({
     setClientName("");
     setClientPhone("");
     setClientComment("");
-    setBookingToken("");
+    setConfirmed(null);
     setErrors({});
+    setSubmitError(null);
+    setSlots([]);
   };
-
-  const tgDeepLink = `https://t.me/${CLUB_INFO.telegramBotUsername}?start=booking_${bookingToken}`;
 
   return (
     <div className="space-y-10">
@@ -189,7 +288,12 @@ export function BookingWizard({
               <button
                 type="button"
                 disabled={!canJump}
-                onClick={() => canJump && setStep(item.num)}
+                onClick={() => {
+                  if (canJump) {
+                    setSubmitError(null);
+                    setStep(item.num);
+                  }
+                }}
                 className={cn(
                   "w-full px-3 sm:px-5 py-4 text-left flex items-center gap-2.5",
                   canJump ? "cursor-pointer" : "cursor-default"
@@ -220,7 +324,6 @@ export function BookingWizard({
       </ol>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-        {/* Левая рабочая область шагов */}
         <div className="lg:col-span-8">
           <AnimatePresence mode="wait">
             {/* ШАГ 1: Выбор услуги */}
@@ -264,53 +367,56 @@ export function BookingWizard({
                 </div>
 
                 <div className="grid grid-cols-1 gap-3">
-                  {services.filter(
-                    (s) =>
-                      categoryFilter === "all" || s.category === categoryFilter
-                  ).map((srv) => {
-                    const selected = srv.slug === serviceSlug;
-                    return (
-                      <button
-                        key={srv.id}
-                        type="button"
-                        onClick={() => {
-                          setServiceSlug(srv.slug);
-                          setStep(2);
-                        }}
-                        className={cn(
-                          "group text-left border p-5 sm:p-6 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4",
-                          selected
-                            ? "border-[#C9A96E] bg-[#C9A96E]/[0.08]"
-                            : "border-white/[0.1] bg-[#0F0F12] hover:border-white/30"
-                        )}
-                      >
-                        <div className="space-y-1.5">
-                          <div className="flex items-center gap-2.5">
-                            <span className="font-serif text-2xl text-[#F3EFE6] group-hover:text-[#C9A96E] transition-colors">
-                              {srv.name}
-                            </span>
-                            {srv.isPopular ? (
-                              <span className="border border-[#C9A96E]/40 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-[#C9A96E]">
-                                Хит
+                  {services
+                    .filter(
+                      (s) =>
+                        categoryFilter === "all" || s.category === categoryFilter
+                    )
+                    .map((srv) => {
+                      const selected = srv.slug === serviceSlug;
+                      return (
+                        <button
+                          key={srv.id}
+                          type="button"
+                          onClick={() => {
+                            setServiceSlug(srv.slug);
+                            setTimeSlot("");
+                            setStep(2);
+                          }}
+                          className={cn(
+                            "group text-left border p-5 sm:p-6 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4",
+                            selected
+                              ? "border-[#C9A96E] bg-[#C9A96E]/[0.08]"
+                              : "border-white/[0.1] bg-[#0F0F12] hover:border-white/30"
+                          )}
+                        >
+                          <div className="space-y-1.5">
+                            <div className="flex items-center gap-2.5">
+                              <span className="font-serif text-2xl text-[#F3EFE6] group-hover:text-[#C9A96E] transition-colors">
+                                {srv.name}
                               </span>
-                            ) : null}
+                              {srv.isPopular ? (
+                                <span className="border border-[#C9A96E]/40 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-[#C9A96E]">
+                                  Хит
+                                </span>
+                              ) : null}
+                            </div>
+                            <p className="text-sm text-[#9A968E] max-w-xl">
+                              {srv.description}
+                            </p>
                           </div>
-                          <p className="text-sm text-[#9A968E] max-w-xl">
-                            {srv.description}
-                          </p>
-                        </div>
 
-                        <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
-                          <span className="font-mono text-lg text-[#F3EFE6]">
-                            {formatPrice(srv.priceUzs)}
-                          </span>
-                          <span className="font-mono text-[11px] text-[#9A968E]">
-                            {formatDuration(srv.durationMin)}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
+                          <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
+                            <span className="font-mono text-lg text-[#F3EFE6]">
+                              {formatPrice(srv.priceUzs)}
+                            </span>
+                            <span className="font-mono text-[11px] text-[#9A968E]">
+                              {formatDuration(srv.durationMin)}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
                 </div>
               </motion.div>
             ) : null}
@@ -331,6 +437,7 @@ export function BookingWizard({
                     onClick={() => {
                       setBarberSlug("any");
                       setTimeSlot("");
+                      setSubmitError(null);
                       setStep(3);
                     }}
                     className={cn(
@@ -348,7 +455,7 @@ export function BookingWizard({
                         Любой доступный мастер
                       </div>
                       <p className="text-xs text-[#9A968E]">
-                        Покажем все свободные слоты среди барберов, выполняющих
+                        Покажем все свободные окна среди мастеров, выполняющих
                         выбранную услугу
                       </p>
                     </div>
@@ -364,6 +471,7 @@ export function BookingWizard({
                         onClick={() => {
                           setBarberSlug(b.slug);
                           setTimeSlot("");
+                          setSubmitError(null);
                           setStep(3);
                         }}
                         className={cn(
@@ -423,6 +531,13 @@ export function BookingWizard({
                 transition={{ duration: 0.25 }}
                 className="space-y-8"
               >
+                {submitError ? (
+                  <div className="flex items-start gap-3 border border-[#C9A96E]/55 bg-[#C9A96E]/10 px-4 py-3.5 text-sm text-[#F3EFE6]">
+                    <AlertCircle className="w-4 h-4 text-[#C9A96E] shrink-0 mt-0.5" />
+                    <span>{submitError}</span>
+                  </div>
+                ) : null}
+
                 <div className="space-y-3">
                   <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#9A968E]">
                     Выберите дату
@@ -437,6 +552,7 @@ export function BookingWizard({
                           onClick={() => {
                             setDateIso(d.iso);
                             setTimeSlot("");
+                            setSubmitError(null);
                           }}
                           className={cn(
                             "shrink-0 w-[72px] border py-3 text-center transition-colors",
@@ -470,13 +586,29 @@ export function BookingWizard({
                   </div>
                 </div>
 
-                {slots.length === 0 ? (
+                {slotsLoading ? (
+                  <div className="border border-white/10 bg-[#0F0F12] p-12 flex items-center justify-center gap-3 font-mono text-xs uppercase tracking-[0.18em] text-[#9A968E]">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#C9A96E]" />
+                    <span>Проверяем свободные окна...</span>
+                  </div>
+                ) : slotsError ? (
+                  <div className="border border-white/10 bg-[#0F0F12] p-10 text-center space-y-3">
+                    <p className="text-sm text-[#F3EFE6]">{slotsError}</p>
+                    <button
+                      type="button"
+                      onClick={fetchSlots}
+                      className="font-mono text-xs uppercase tracking-[0.18em] text-[#C9A96E] hover:underline"
+                    >
+                      Обновить
+                    </button>
+                  </div>
+                ) : isDayOff || slots.length === 0 ? (
                   <div className="border border-white/10 bg-[#0F0F12] p-10 text-center space-y-2">
                     <p className="font-serif text-2xl text-[#F3EFE6]">
-                      В этот день у мастера выходной
+                      На эту дату свободных окон нет
                     </p>
                     <p className="text-sm text-[#9A968E]">
-                      Выберите соседнюю дату или переключитесь на «Любого
+                      Выберите соседний день или переключитесь на «Любого
                       доступного мастера».
                     </p>
                   </div>
@@ -504,7 +636,10 @@ export function BookingWizard({
                                   key={slot.iso}
                                   type="button"
                                   disabled={!slot.available}
-                                  onClick={() => setTimeSlot(slot.time)}
+                                  onClick={() => {
+                                    setTimeSlot(slot.time);
+                                    setSubmitError(null);
+                                  }}
                                   className={cn(
                                     "py-3 border font-mono text-xs transition-colors",
                                     !slot.available &&
@@ -538,7 +673,7 @@ export function BookingWizard({
                   </button>
                   <button
                     type="button"
-                    disabled={!timeSlot}
+                    disabled={!timeSlot || slotsLoading}
                     onClick={() => setStep(4)}
                     className="inline-flex items-center gap-2 bg-[#C9A96E] px-7 py-3.5 font-mono text-[11px] uppercase tracking-[0.18em] text-[#09090B] hover:bg-[#E0C794] disabled:opacity-40 disabled:pointer-events-none transition-colors"
                   >
@@ -572,6 +707,13 @@ export function BookingWizard({
                   </p>
                 </div>
 
+                {submitError ? (
+                  <div className="flex items-start gap-3 border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{submitError}</span>
+                  </div>
+                ) : null}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <label className="space-y-2 block">
                     <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#9A968E]">
@@ -581,7 +723,7 @@ export function BookingWizard({
                       type="text"
                       value={clientName}
                       onChange={(e) => setClientName(e.target.value)}
-                      placeholder="Александр"
+                      placeholder="Сардор"
                       className="w-full bg-[#16161B] border border-white/15 px-4 py-3.5 text-sm text-[#F3EFE6] placeholder:text-white/25 focus:border-[#C9A96E] outline-none"
                     />
                     {errors.clientName ? (
@@ -628,6 +770,7 @@ export function BookingWizard({
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/[0.08]">
                   <button
                     type="button"
+                    disabled={submitting}
                     onClick={() => setStep(3)}
                     className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[#9A968E] hover:text-[#F3EFE6]"
                   >
@@ -637,17 +780,27 @@ export function BookingWizard({
 
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-2 bg-[#C9A96E] px-8 py-4 font-mono text-xs uppercase tracking-[0.18em] text-[#09090B] hover:bg-[#E0C794] transition-colors"
+                    disabled={submitting}
+                    className="inline-flex items-center gap-2 bg-[#C9A96E] px-8 py-4 font-mono text-xs uppercase tracking-[0.18em] text-[#09090B] hover:bg-[#E0C794] disabled:opacity-60 transition-colors"
                   >
-                    <span>Подтвердить запись</span>
-                    <Check className="w-4 h-4" />
+                    {submitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Сохраняем...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Подтвердить запись</span>
+                        <Check className="w-4 h-4" />
+                      </>
+                    )}
                   </button>
                 </div>
               </motion.form>
             ) : null}
 
             {/* ШАГ 5: Подтверждение */}
-            {step === 5 ? (
+            {step === 5 && confirmed ? (
               <motion.div
                 key="step-5"
                 initial={{ opacity: 0, y: 16 }}
@@ -660,7 +813,7 @@ export function BookingWizard({
                   </div>
                   <div>
                     <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#C9A96E]">
-                      Бронь #{bookingToken}
+                      Бронь #{confirmed.publicToken}
                     </div>
                     <h2 className="font-serif text-3xl sm:text-4xl text-[#F3EFE6]">
                       Ждём вас, {clientName}
@@ -669,17 +822,19 @@ export function BookingWizard({
                 </div>
 
                 <p className="text-sm sm:text-base text-[#9A968E] leading-relaxed max-w-xl">
-                  Запись сформирована на{" "}
+                  Запись подтверждена на{" "}
                   <span className="text-[#F3EFE6]">
                     {selectedDateMeta.label} в {timeSlot}
-                  </span>
-                  . Подключите Telegram-бота, чтобы получать напоминания за 24
-                  часа и за 1 час, а также переносить визит в один клик.
+                  </span>{" "}
+                  к мастеру{" "}
+                  <span className="text-[#F3EFE6]">{confirmed.barberName}</span>.
+                  Подключите Telegram, чтобы получать напоминания за 24 часа и
+                  за 1 час, а также переносить визит в один клик.
                 </p>
 
                 <div className="flex flex-col sm:flex-row gap-3 pt-2">
                   <a
-                    href={tgDeepLink}
+                    href={confirmed.telegramDeepLink}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-2.5 bg-[#C9A96E] px-7 py-4 font-mono text-xs uppercase tracking-[0.18em] text-[#09090B] hover:bg-[#E0C794] transition-colors"
@@ -719,7 +874,11 @@ export function BookingWizard({
                   Услуга
                 </div>
                 <div className="text-[#F3EFE6] mt-0.5">
-                  {selectedService ? selectedService.name : "Не выбрана"}
+                  {confirmed
+                    ? confirmed.serviceName
+                    : selectedService
+                      ? selectedService.name
+                      : "Не выбрана"}
                 </div>
                 {selectedService ? (
                   <div className="font-mono text-xs text-[#9A968E] mt-0.5">
@@ -736,11 +895,13 @@ export function BookingWizard({
                   Мастер
                 </div>
                 <div className="text-[#F3EFE6] mt-0.5">
-                  {selectedBarber
-                    ? selectedBarber.name
-                    : barberSlug === "any"
-                      ? "Любой доступный мастер"
-                      : "Не выбран"}
+                  {confirmed
+                    ? confirmed.barberName
+                    : selectedBarber
+                      ? selectedBarber.name
+                      : barberSlug === "any"
+                        ? "Любой доступный мастер"
+                        : "Не выбран"}
                 </div>
               </div>
             </div>
@@ -777,7 +938,11 @@ export function BookingWizard({
               К оплате в клубе
             </span>
             <span className="font-serif text-3xl text-[#C9A96E]">
-              {selectedService ? formatPrice(selectedService.priceUzs) : "—"}
+              {confirmed
+                ? formatPrice(confirmed.priceUzs)
+                : selectedService
+                  ? formatPrice(selectedService.priceUzs)
+                  : "—"}
             </span>
           </div>
 

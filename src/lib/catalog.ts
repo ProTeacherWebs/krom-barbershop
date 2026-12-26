@@ -3,6 +3,7 @@ import {
   ServiceCategory as PrismaServiceCategory,
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { getNearestSlotForBarber } from "@/lib/slots";
 import { BARBERS, REVIEWS, SERVICES } from "@/data/mock-data";
 import type {
   BarberProfile,
@@ -98,47 +99,54 @@ export async function getActiveBarbers(): Promise<BarberProfile[]> {
     });
     if (rows.length === 0) return BARBERS;
 
-    return rows.map((row, idx) => {
-      const slotFallback = DEFAULT_SLOT_LABELS[idx % DEFAULT_SLOT_LABELS.length];
-      const workingRows = row.workingHours.filter((w) => w.isWorking);
-      const firstWorking = workingRows[0];
+    const rowsWithNearest = await Promise.all(
+      rows.map(async (row, idx) => {
+        const slotFallback = DEFAULT_SLOT_LABELS[idx % DEFAULT_SLOT_LABELS.length];
+        const nearest = await getNearestSlotForBarber(row.id, 60, 14).catch(
+          () => null
+        );
+        const workingRows = row.workingHours.filter((w) => w.isWorking);
+        const firstWorking = workingRows[0];
 
-      return {
-        id: row.id,
-        slug: row.slug,
-        name: row.name,
-        firstName: row.firstName,
-        lastName: row.lastName,
-        grade: row.grade,
-        gradeLevel: PRISMA_GRADE_TO_UI[row.gradeLevel],
-        experienceYears: row.experienceYears,
-        bio: row.bio,
-        approachQuote: row.approachQuote,
-        specialties: row.specialties,
-        photoUrl: row.photoUrl,
-        sortOrder: row.sortOrder,
-        isActive: row.isActive,
-        ratingAvg: row.ratingAvg,
-        reviewsCount: row.reviewsCount,
-        nextSlotLabel: slotFallback.label,
-        nextSlotDateOffset: slotFallback.offset,
-        nextSlotTime: slotFallback.time,
-        serviceIds: row.services.map((s) => s.serviceId),
-        portfolio: row.portfolio.map((p) => ({
-          id: p.id,
-          imageUrl: p.imageUrl,
-          caption: p.caption,
-          category: p.category,
-          sortOrder: p.sortOrder,
-        })),
-        workingDays:
-          workingRows.length > 0
-            ? workingRows.map((w) => w.dayOfWeek)
-            : [1, 2, 3, 4, 5],
-        workStart: firstWorking?.startTime ?? "10:00",
-        workEnd: firstWorking?.endTime ?? "22:00",
-      };
-    });
+        return {
+          id: row.id,
+          slug: row.slug,
+          name: row.name,
+          firstName: row.firstName,
+          lastName: row.lastName,
+          grade: row.grade,
+          gradeLevel: PRISMA_GRADE_TO_UI[row.gradeLevel],
+          experienceYears: row.experienceYears,
+          bio: row.bio,
+          approachQuote: row.approachQuote,
+          specialties: row.specialties,
+          photoUrl: row.photoUrl,
+          sortOrder: row.sortOrder,
+          isActive: row.isActive,
+          ratingAvg: row.ratingAvg,
+          reviewsCount: row.reviewsCount,
+          nextSlotLabel: nearest?.label ?? slotFallback.label,
+          nextSlotDateOffset: nearest?.dateOffset ?? slotFallback.offset,
+          nextSlotTime: nearest?.time ?? slotFallback.time,
+          serviceIds: row.services.map((s) => s.serviceId),
+          portfolio: row.portfolio.map((p) => ({
+            id: p.id,
+            imageUrl: p.imageUrl,
+            caption: p.caption,
+            category: p.category,
+            sortOrder: p.sortOrder,
+          })),
+          workingDays:
+            workingRows.length > 0
+              ? workingRows.map((w) => w.dayOfWeek)
+              : [1, 2, 3, 4, 5],
+          workStart: firstWorking?.startTime ?? "10:00",
+          workEnd: firstWorking?.endTime ?? "22:00",
+        };
+      })
+    );
+
+    return rowsWithNearest;
   } catch (err) {
     console.warn("Falling back to static barbers:", err);
     return BARBERS;
