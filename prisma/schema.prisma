@@ -67,6 +67,14 @@ enum NotificationType {
   BARBER_CANCELLED
 }
 
+enum PaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -226,21 +234,29 @@ model Booking {
   endsAt              DateTime          @db.Timestamptz(3)
   priceUzs            Int
   durationMin         Int
-  status              BookingStatus     @default(CONFIRMED)
-  source              BookingSource     @default(WEB)
-  clientComment       String?
-  confirmedByClientAt DateTime?         @db.Timestamptz(3)
-  cancelledAt         DateTime?         @db.Timestamptz(3)
-  completedAt         DateTime?         @db.Timestamptz(3)
-  createdAt           DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt           DateTime          @updatedAt @db.Timestamptz(3)
+  status                  BookingStatus     @default(CONFIRMED)
+  source                  BookingSource     @default(WEB)
+  clientComment           String?
+  paymentStatus           PaymentStatus     @default(UNPAID)
+  paymentProvider         String?
+  paymentAmountUzs        Int?
+  telegramPaymentChargeId String?
+  providerPaymentChargeId String?
+  paidAt                  DateTime?         @db.Timestamptz(3)
+  expiresAt               DateTime?         @db.Timestamptz(3)
+  confirmedByClientAt     DateTime?         @db.Timestamptz(3)
+  cancelledAt             DateTime?         @db.Timestamptz(3)
+  completedAt             DateTime?         @db.Timestamptz(3)
+  createdAt               DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime          @updatedAt @db.Timestamptz(3)
 
-  review              Review?
-  notificationLogs    NotificationLog[]
+  review                  Review?
+  notificationLogs        NotificationLog[]
 
   @@index([barberId, startsAt])
   @@index([clientId, startsAt])
   @@index([status, startsAt])
+  @@index([status, expiresAt])
 }
 
 model Review {
@@ -272,4 +288,12 @@ model NotificationLog {
   payloadJson Json?
 
   @@unique([bookingId, type])
+}
+
+model TelegramDialogSession {
+  id           String   @id @default(cuid())
+  chatId       String   @unique
+  messagesJson Json     @default("[]")
+  draftJson    Json?
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
 }

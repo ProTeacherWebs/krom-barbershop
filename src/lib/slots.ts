@@ -262,9 +262,15 @@ export async function getAvailableSlotsForBarber(params: {
     prisma.booking.findMany({
       where: {
         barberId,
-        status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] },
         startsAt: { lt: dayEnd },
         endsAt: { gt: dayStart },
+        OR: [
+          { status: BookingStatus.CONFIRMED },
+          {
+            status: BookingStatus.PENDING,
+            OR: [{ expiresAt: null }, { expiresAt: { gt: now ?? new Date() } }],
+          },
+        ],
       },
       select: { startsAt: true, endsAt: true, status: true },
     }),

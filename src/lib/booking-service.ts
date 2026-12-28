@@ -1,9 +1,19 @@
-import { BookingSource, BookingStatus } from "@prisma/client";
+import { BookingSource, BookingStatus, PaymentStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   getAvailableSlotsForBarber,
   parseTashkentDateTime,
 } from "@/lib/slots";
+import {
+  PAYMENT_PROVIDER_PAYCOM,
+  PAYMENT_RESERVATION_MINUTES,
+  releaseExpiredPendingBookings,
+} from "@/lib/payments";
+import {
+  notifyBookingCancelled,
+  notifyBookingCreated,
+  notifyBookingRescheduled,
+} from "@/lib/telegram-notifications";
 
 export class BookingValidationError extends Error {
   readonly status = 400;
@@ -86,6 +96,7 @@ export interface CreateBookingInput {
   telegramChatId?: string;
   telegramUsername?: string;
   skipLeadCheck?: boolean;
+  paymentMethod?: "ON_SITE" | "PAYCOM";
 }
 
 export interface BookingSummary {
@@ -98,6 +109,11 @@ export interface BookingSummary {
   priceUzs: number;
   durationMin: number;
   clientComment: string | null;
+  paymentStatus: PaymentStatus;
+  paymentProvider: string | null;
+  paymentAmountUzs: number | null;
+  paidAt: string | null;
+  expiresAt: string | null;
   barber: { id: string; slug: string; name: string; grade: string };
   service: { id: string; slug: string; name: string; durationMin: number; priceUzs: number };
   client: { id: string; name: string; phone: string };
@@ -122,7 +138,11 @@ export async function createBooking(input: CreateBookingInput): Promise<{
     telegramChatId,
     telegramUsername,
     skipLeadCheck = false,
+    paymentMethod = "ON_SITE",
   } = input;
+
+  // Release any expired unpaid PENDING reservations so btree_gist frees the slot
+  await releaseExpiredPendingBookings().catch(() => {});
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) {
     throw new BookingValidationError("Некорректный формат даты (ожидается YYYY-MM-DD).");
@@ -214,6 +234,10 @@ export async function createBooking(input: CreateBookingInput): Promise<{
     }
 
     const endsAt = new Date(startsAt.getTime() + durationMin * 60_000);
+    const requiresPayment = paymentMethod === "PAYCOM";
+    const expiresAt = requiresPayment
+      ? new Date(Date.now() + PAYMENT_RESERVATION_MINUTES * 60_000)
+      : null;
 
     try {
       const created = await prisma.booking.create({
@@ -226,9 +250,13 @@ export async function createBooking(input: CreateBookingInput): Promise<{
           endsAt,
           priceUzs,
           durationMin,
-          status: BookingStatus.CONFIRMED,
+          status: requiresPayment ? BookingStatus.PENDING : BookingStatus.CONFIRMED,
           source,
           clientComment: clientComment?.trim() || null,
+          paymentStatus: requiresPayment ? PaymentStatus.PENDING : PaymentStatus.UNPAID,
+          paymentProvider: requiresPayment ? PAYMENT_PROVIDER_PAYCOM : null,
+          paymentAmountUzs: requiresPayment ? priceUzs : null,
+          expiresAt,
         },
         include: {
           barber: { select: { id: true, slug: true, name: true, grade: true } },
@@ -250,6 +278,10 @@ export async function createBooking(input: CreateBookingInput): Promise<{
         process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME ||
         "krom_barber_bot";
 
+      if (!requiresPayment) {
+        void notifyBookingCreated(created.id).catch(() => {});
+      }
+
       return {
         booking: {
           id: created.id,
@@ -261,6 +293,11 @@ export async function createBooking(input: CreateBookingInput): Promise<{
           priceUzs: created.priceUzs,
           durationMin: created.durationMin,
           clientComment: created.clientComment,
+          paymentStatus: created.paymentStatus,
+          paymentProvider: created.paymentProvider,
+          paymentAmountUzs: created.paymentAmountUzs,
+          paidAt: created.paidAt?.toISOString() ?? null,
+          expiresAt: created.expiresAt?.toISOString() ?? null,
           barber: created.barber,
           service: created.service,
           client: created.client,
@@ -347,6 +384,8 @@ export async function rescheduleBooking(params: {
       },
     });
 
+    void notifyBookingRescheduled(updated.id).catch(() => {});
+
     return {
       id: updated.id,
       publicToken: updated.publicToken,
@@ -357,6 +396,11 @@ export async function rescheduleBooking(params: {
       priceUzs: updated.priceUzs,
       durationMin: updated.durationMin,
       clientComment: updated.clientComment,
+      paymentStatus: updated.paymentStatus,
+      paymentProvider: updated.paymentProvider,
+      paymentAmountUzs: updated.paymentAmountUzs,
+      paidAt: updated.paidAt?.toISOString() ?? null,
+      expiresAt: updated.expiresAt?.toISOString() ?? null,
       barber: updated.barber,
       service: updated.service,
       client: updated.client,
@@ -399,6 +443,8 @@ export async function cancelBooking(bookingId: string): Promise<BookingSummary> 
     },
   });
 
+  void notifyBookingCancelled(updated.id).catch(() => {});
+
   return {
     id: updated.id,
     publicToken: updated.publicToken,
@@ -409,6 +455,11 @@ export async function cancelBooking(bookingId: string): Promise<BookingSummary> 
     priceUzs: updated.priceUzs,
     durationMin: updated.durationMin,
     clientComment: updated.clientComment,
+    paymentStatus: updated.paymentStatus,
+    paymentProvider: updated.paymentProvider,
+    paymentAmountUzs: updated.paymentAmountUzs,
+    paidAt: updated.paidAt?.toISOString() ?? null,
+    expiresAt: updated.expiresAt?.toISOString() ?? null,
     barber: updated.barber,
     service: updated.service,
     client: updated.client,

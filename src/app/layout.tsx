@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, JetBrains_Mono, Manrope } from "next/font/google";
 import "./globals.css";
-import { SmoothScrollProvider } from "@/components/providers/SmoothScrollProvider";
-import { CustomCursor } from "@/components/ui/CustomCursor";
+import { AppShell } from "@/components/layout/AppShell";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 
@@ -61,13 +60,9 @@ export default function RootLayout({
       className={`${cormorant.variable} ${manrope.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen bg-[#09090B] text-[#F3EFE6] font-sans antialiased">
-        <SmoothScrollProvider>
-          <div className="grain-overlay" aria-hidden="true" />
-          <CustomCursor />
-          <Navbar />
-          <main className="relative">{children}</main>
-          <Footer />
-        </SmoothScrollProvider>
+        <AppShell navbar={<Navbar />} footer={<Footer />}>
+          {children}
+        </AppShell>
       </body>
     </html>
   );
